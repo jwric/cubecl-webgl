@@ -58,32 +58,33 @@ written as ordinary Rust loops, on one thread and on all of them.
 
 | Kernel | RTX 2060, one launch | Queued | RX 5600 XT, one launch | Queued | 1 thread | 32 threads |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| scale, 4 M | 0.17 | 0.08 | 0.21 | 0.14 | 1.56 | 0.93 |
-| sine and root 32 times, 1 M | 0.12 | 0.09 | 0.22 | 0.13 | 248 | 12.6 |
-| blur 5 x 5, 1024 x 1024 | 0.31 | 0.26 | 0.26 | 0.19 | 25.3 | 2.24 |
-| blur in cubes of 8 x 8 | 0.28 | 0.25 | 0.27 | 0.19 | 25.3 | 2.24 |
-| matrix product, 512 x 512 | 2.65 | 2.34 | 1.40 | 1.14 | 23.3 | 2.29 |
-| scatter, 1 M | 0.89 | 0.86 | 1.59 | 1.43 | 2.78 | 1.02 |
-| scatter of pixels, 1 M | 1.22 | 1.18 | 0.95 | 0.82 | 5.74 | 1.28 |
-| scan of 256s, 17 barriers, 1 M | 0.59 | 0.45 | 0.54 | 0.40 | 0.47 | 0.91 |
-| scan of 256s, a unit each, 1 M | 0.74 | 0.62 | 0.63 | 0.48 | 0.47 | 0.91 |
-| histogram of 256, 1 M | 0.69 | 0.63 | 0.47 | 0.30 | 0.77 | 0.97 |
-| sum on one word, 1 M | 0.48 | 0.40 | 0.79 | 0.54 | 0.13 | 0.83 |
-| append the odd ones, 1 M | 1.53 | 1.36 | 1.76 | 1.40 | 1.37 | 1.20 |
-| numbers in 256 bins, 1 M | 4.49 | 4.17 | 5.24 | 4.92 | 1.12 | 1.12 |
-| fill spans, 4 each, 100 k | 0.52 | 0.45 | 0.90 | 0.53 | 0.27 | 0.27 |
-| count in spans, 4 each, 100 k | 0.61 | 0.55 | 0.71 | 0.47 | 0.37 | 0.35 |
-| fill spans, one long, 100 k | 0.78 | 0.71 | 0.99 | 0.70 | 0.20 | 0.20 |
-| count in spans, one long, 100 k | 0.86 | 0.80 | 1.15 | 0.67 | 0.23 | 0.24 |
+| scale, 4 M | 0.17 | 0.08 | 0.21 | 0.15 | 1.50 | 0.96 |
+| sine and root 32 times, 1 M | 0.12 | 0.09 | 0.26 | 0.13 | 248 | 12.5 |
+| blur 5 x 5, 1024 x 1024 | 0.32 | 0.26 | 0.25 | 0.19 | 25.3 | 2.25 |
+| blur in cubes of 8 x 8 | 0.29 | 0.25 | 0.27 | 0.20 | 25.3 | 2.34 |
+| matrix product, 512 x 512 | 2.69 | 2.38 | 1.77 | 1.13 | 25.5 | 2.34 |
+| scatter, 1 M | 0.92 | 0.88 | 1.65 | 1.43 | 2.73 | 1.05 |
+| scatter of pixels, 1 M | 1.25 | 1.21 | 1.02 | 0.84 | 5.99 | 1.30 |
+| scan of 256s, 17 barriers, 1 M | 0.61 | 0.45 | 0.59 | 0.40 | 0.48 | 0.85 |
+| scan of 256s, a unit each, 1 M | 0.75 | 0.63 | 0.70 | 0.48 | 0.48 | 0.85 |
+| histogram of 256, 1 M | 0.70 | 0.64 | 0.64 | 0.31 | 0.55 | 0.85 |
+| sum on one word, 1 M | 0.50 | 0.41 | 0.70 | 0.54 | 0.13 | 0.84 |
+| append the odd ones, 1 M | 1.56 | 1.37 | 1.77 | 1.41 | 1.37 | 1.23 |
+| numbers in 256 bins, 1 M | 4.57 | 4.21 | 5.29 | 4.92 | 1.12 | 1.12 |
+| fill spans, 4 each, 100 k | 0.53 | 0.46 | 0.98 | 0.51 | 0.40 | 0.27 |
+| count in spans, 4 each, 100 k | 0.62 | 0.56 | 0.71 | 0.53 | 0.34 | 0.34 |
+| fill spans, one long, 100 k | 0.80 | 0.73 | 1.02 | 0.65 | 0.23 | 0.23 |
+| count in spans, one long, 100 k | 0.88 | 0.82 | 1.20 | 0.70 | 0.25 | 0.25 |
 
 - The GPU pays off when there is work per element: the blurs are 7 to 9 times as fast as 32
-  threads, and the sines 60 to 110 times.
+  threads, and the sines 50 to 100 times.
 - The matrix product is a plain triple loop on both sides. A blocked one would be faster.
 - The scans, the sum, `append`, the numbers in bins and the spans do an addition or two per element. A
   single thread is about as fast, or faster. They are worth running here when the data is on the GPU
   already.
 
-The first launch of a kernel also compiles its shaders. In these runs that took 18 to 192 ms per kernel.
+The first launch of a kernel also compiles its shaders. In two runs per GPU that took between 2 and 192 ms
+per kernel. It is shorter when the driver has the shaders in its cache.
 
 ## Page size
 
