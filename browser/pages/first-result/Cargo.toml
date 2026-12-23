@@ -1,0 +1,28 @@
+[package]
+description = "The smallest page that runs one kernel, for measuring module size and start-up"
+edition.workspace = true
+license.workspace = true
+name = "first-result"
+publish.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Opens the client through `ChosenClient`.
+choice = []
+# Compiles in CubeCL's on-disk stores, which a page has no use for.
+stores = ["cubecl-webgl/default"]
+# Lets `ChosenClient` pick WebGPU.
+webgpu = ["choice", "cubecl-webgl/webgpu"]
+
+[dependencies]
+cubecl-core = { workspace = true, features = ["std"] }
+cubecl-server = { workspace = true, features = ["std"] }
+cubecl-webgl = { workspace = true, features = ["std"] }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }

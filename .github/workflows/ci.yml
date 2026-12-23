@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Cargo.lock"
+      - "**.rs"
+      - "**.mjs"
+      - "**.js"
+      - "**.patch"
+      - "**.yml"
+      - "**.toml"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "Cargo.lock"
+      - "**.rs"
+      - "**.mjs"
+      - "**.js"
+      - "**.patch"
+      - "**.yml"
+      - "**.toml"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_PREVIOUS_VERSION: 1.95.0
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  code-quality:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install Rust
+        uses: tracel-ai/github-actions/install-rust@v12
+        with:
+          cache-key: quality-linux
+      - name: Audit
+        run: xtask check audit
+      - name: Format
+        env:
+          # rustfmt needs a terminal type for colors: https://github.com/rust-lang/rustfmt/issues/3385
+          TERM: xterm-256color
+        run: xtask check format
+      - name: Lint
+        run: xtask check --ci lint
+      - name: Typos
+        uses: tracel-ai/github-actions/check-typos@v12
+
+  documentation:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install Rust
+        uses: tracel-ai/github-actions/install-rust@v12
+        with:
+          cache-key: documentation-linux
+      - name: Build
+        run: xtask doc --ci build
+      - name: Tests
+        run: xtask doc --ci tests
+
+  # The crate as a web page builds it, on the oldest supported toolchain.
+  wasm:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install Rust
+        uses: tracel-ai/github-actions/install-rust@v12
+        with:
+          rust-toolchain: ${{ env.RUST_PREVIOUS_VERSION }}
+          rust-additional-targets: wasm32-unknown-unknown
+          cache-key: wasm-linux
+      - name: Check
+        run: >
+          cargo check --package cubecl-webgl --target wasm32-unknown-unknown
+          --no-default-features --features std,webgpu
+
+  tests:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: code-quality
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install Rust
+        uses: tracel-ai/github-actions/install-rust@v12
+        with:
+          cache-key: tests-linux
+          # OpenGL ES through EGL, on Mesa's software rasterizer.
+          apt-packages: build-essential libegl1 libgles2 libgl1-mesa-dri
+      - name: Tests
+        env:
+          # Expanding and compiling the kernels takes most of the time at opt-level 0.
+          CARGO_PROFILE_DEV_OPT_LEVEL: 1
+        run: xtask test --ci all

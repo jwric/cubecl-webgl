@@ -1,0 +1,23 @@
+[package]
+description = "A page that opens whichever runtime works and checks its results"
+edition.workspace = true
+license.workspace = true
+name = "chosen-client"
+publish.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+webgpu = ["cubecl-webgl/webgpu"]
+
+[dependencies]
+cubecl-core = { workspace = true, features = ["std"] }
+cubecl-server = { workspace = true, features = ["std"] }
+cubecl-webgl = { workspace = true, features = ["std"] }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }

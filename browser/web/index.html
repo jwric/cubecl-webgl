@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>cubecl-webgl</title>
+<script type="module">
+// Runs a task in this page or, with ?where=worker, in a worker.
+const { where } = Object.fromEntries(new URLSearchParams(location.search));
+if (where === 'worker') {
+  const worker = new Worker(`/tasks.js${location.search}`, { type: 'module' });
+  worker.onerror = ({ message }) => {
+    const report = { kind: 'broken', message: message ?? 'the worker did not start' };
+    fetch('/report', { method: 'POST', body: JSON.stringify(report) });
+  };
+} else {
+  import('/tasks.js');
+}
+</script>

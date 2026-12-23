@@ -1,0 +1,26 @@
+[package]
+description = "Benchmarks of cubecl-webgl, natively and in a browser"
+edition.workspace = true
+license.workspace = true
+name = "benchmarks"
+publish.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Runs the kernels on CubeCL's WebGPU runtime too, in a browser.
+webgpu = ["cubecl-webgl/webgpu"]
+
+[dependencies]
+cubecl-core = { workspace = true, features = ["std"] }
+cubecl-environment = { workspace = true }
+cubecl-server = { workspace = true, features = ["std"] }
+cubecl-webgl = { workspace = true, features = ["std"] }
+tracking = { workspace = true }
+tracking-jsonl = { workspace = true }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }

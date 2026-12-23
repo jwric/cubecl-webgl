@@ -1,0 +1,2 @@
+# Names that are written like code and are not.
+doc-valid-idents = ["CubeCL", "SwiftShader", "WebKit", "WebGPU", ".."]

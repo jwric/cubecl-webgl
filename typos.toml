@@ -1,0 +1,2 @@
+[default.extend-words]
+abd = "abd" # A string in a hash test.

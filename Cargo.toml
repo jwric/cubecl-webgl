@@ -1,0 +1,81 @@
+[workspace]
+resolver = "2"
+
+exclude = ["target/browser/patched/cubecl"]
+members = ["benchmarks", "browser/pages/*", "crates/*", "examples/*", "xtask"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+repository = "https://github.com/jwric/cubecl-webgl"
+rust-version = "1.95"
+version = "0.1.0"
+
+[workspace.lints.rust]
+warnings = "warn"
+
+[workspace.lints.clippy]
+doc_markdown = "warn"
+# Clippy finds these in what CubeCL's macros write: https://github.com/rust-lang/rust-clippy/issues/17525
+redundant_field_names = "allow"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "warn"
+invalid_html_tags = "warn"
+
+[workspace.dependencies]
+cubecl-webgl = { path = "crates/cubecl-webgl", default-features = false }
+
+# Every crate of CubeCL is taken from one revision. To move to another, change all of them.
+cubecl-common = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-core = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-environment = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-ir = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-opt = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-server = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-std = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+cubecl-wgpu = { git = "https://github.com/tracel-ai/cubecl", rev = "7f27ca4364b46d287bf601c66c47aae96b193773", default-features = false }
+
+bytemuck = { version = "1.16", features = ["extern_crate_alloc"] }
+derive-new = { version = "0.7", default-features = false }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+glow = "0.17"
+half = "2.5"
+hashbrown = "0.17"
+itertools = "0.15"
+js-sys = "0.3.106"
+khronos-egl = { version = "6", features = ["dynamic"] }
+log = "0.4"
+paste = "1"
+pliron = { version = "0.20.0", default-features = false }
+test-log = { version = "0.2", features = ["trace"] }
+thiserror = "2"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracking = { version = "0.2", default-features = false }
+tracking-jsonl = "0.2"
+wasm-bindgen = "0.2.129"
+wasm-bindgen-futures = "0.4.79"
+web-sys = "0.3.106"
+
+[profile.dev]
+debug = "line-tables-only"
+
+# CubeCL's IR is built from this crate, and unoptimized it takes most of a test's time.
+[profile.dev.package.pliron]
+opt-level = 3
+
+# The test suite as a web page: small enough to load, fast enough to run, quick to build.
+[profile.page]
+inherits = "dev"
+opt-level = 1
+debug = false
+
+# The smallest module, for measuring download size.
+[profile.small]
+inherits = "release"
+codegen-units = 1
+lto = "fat"
+opt-level = "s"
+panic = "abort"
+strip = true

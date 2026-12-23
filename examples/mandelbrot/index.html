@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Mandelbrot</title>
+  <link data-trunk rel="rust" href="Cargo.toml" data-cargo-profile="small" data-wasm-opt="0">
+  <style>
+    body { margin: 0; background: #000; color: #ddd; font: 14px/1.5 system-ui, sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+    p { position: fixed; left: 0; bottom: 0; margin: 0; padding: 4px 8px; background: #000a; }
+  </style>
+</head>
+<body>
+  <canvas></canvas>
+  <p>Loading</p>
+  <script type="module">
+    const canvas = document.querySelector('canvas');
+    const status = document.querySelector('p');
+    const view = { x: -0.6, y: 0, height: 2.4 };
+
+    addEventListener('TrunkApplicationStarted', async () => {
+      try {
+        const runtime = new URLSearchParams(location.search).get('runtime') ?? '';
+        const renderer = await window.wasmBindings.Renderer.open(runtime);
+        canvas.addEventListener('click', (event) => zoom(renderer, event, 0.4));
+        canvas.addEventListener('contextmenu', (event) => zoom(renderer, event, 2.5));
+        await draw(renderer);
+      } catch (error) {
+        status.textContent = error;
+      }
+    });
+
+    async function draw(renderer) {
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+      const size = view.height / canvas.height;
+      const left = view.x - size * canvas.width / 2;
+      const top = view.y - size * canvas.height / 2;
+      const start = performance.now();
+      const pixels = await renderer.render(canvas.width, canvas.height, left, top, size);
+      const ms = (performance.now() - start).toFixed(1);
+      canvas.getContext('2d').putImageData(new ImageData(pixels, canvas.width), 0, 0);
+      status.textContent = `${renderer.description()} · ${ms} ms · click to zoom in, right-click to zoom out`;
+    }
+
+    async function zoom(renderer, event, factor) {
+      event.preventDefault();
+      const size = view.height / canvas.height;
+      view.x += (event.offsetX - canvas.width / 2) * size;
+      view.y += (event.offsetY - canvas.height / 2) * size;
+      view.height *= factor;
+      await draw(renderer);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+Lets CubeCL's runtime tests compile and run for wasm32-unknown-unknown.
+
+`cargo xtask browser suite` applies this to a copy of the pinned CubeCL. It only changes tests, so
+the page tests the same library that applications get.
+
+- launch.rs, out_of_memory.rs: two constants do not fit a 32-bit `usize`.
+- read_lazy.rs: `Client::read_lazy` does not exist on wasm.
+- collectives.rs: the watchdog for hanging tests is a thread, which a page cannot spawn.
+  `suite.mjs` has a time limit of its own.
+
+To change the patch, edit the copy in target/browser/patched/cubecl after a build, and replace the
+rest of this file with the output of `git diff` there.
+
+diff --git a/crates/cubecl-core/src/runtime_tests/collectives.rs b/crates/cubecl-core/src/runtime_tests/collectives.rs
+index 9592336..d205f89 100644
+--- a/crates/cubecl-core/src/runtime_tests/collectives.rs
++++ b/crates/cubecl-core/src/runtime_tests/collectives.rs
+@@ -110,6 +110,9 @@ pub fn queue_alone() -> MutexGuard<'static, ()> {
+ 
+ /// Runs `test`, aborting the process if it hangs.
+ pub fn finish_within_limit(test: fn()) {
++    if cfg!(target_family = "wasm") {
++        return test();
++    }
+     let (finished, done) = mpsc::channel();
+     let test = std::thread::spawn(move || {
+         test();
+diff --git a/crates/cubecl-core/src/runtime_tests/launch.rs b/crates/cubecl-core/src/runtime_tests/launch.rs
+index e6f1f08..e2f0630 100644
+--- a/crates/cubecl-core/src/runtime_tests/launch.rs
++++ b/crates/cubecl-core/src/runtime_tests/launch.rs
+@@ -655,7 +655,7 @@ pub fn kernel_address_values(input: &Tensor<f32>, extent: usize, output: &mut [u
+ }
+ 
+ /// One past the largest `u32`: the smallest value a 32-bit address type cannot hold.
+-const PAST_U32: usize = 1 << 32;
++const PAST_U32: usize = usize::MAX;
+ 
+ /// Launches [`kernel_address_values`] on a two-element buffer viewed with `strides` and `shape`,
+ /// which may reach far past it: the kernel reads only the values, never the elements.
+diff --git a/crates/cubecl-core/src/runtime_tests/out_of_memory.rs b/crates/cubecl-core/src/runtime_tests/out_of_memory.rs
+index 7434a2e..c4ccd93 100644
+--- a/crates/cubecl-core/src/runtime_tests/out_of_memory.rs
++++ b/crates/cubecl-core/src/runtime_tests/out_of_memory.rs
+@@ -8,7 +8,7 @@ use alloc::string::ToString;
+ use cubecl_runtime::{client::Client, runtime::Runtime, server::Handle};
+ 
+ /// A terabyte: more than any device holds.
+-const TOO_LARGE: usize = 1 << 40;
++const TOO_LARGE: usize = usize::MAX;
+ 
+ /// The read of a buffer the device could not allocate fails, naming the allocation, and the
+ /// device stays usable.
+diff --git a/crates/cubecl-core/src/runtime_tests/read_lazy.rs b/crates/cubecl-core/src/runtime_tests/read_lazy.rs
+index d388d52..09a6fd6 100644
+--- a/crates/cubecl-core/src/runtime_tests/read_lazy.rs
++++ b/crates/cubecl-core/src/runtime_tests/read_lazy.rs
+@@ -6,6 +6,20 @@ use cubecl_runtime::runtime::Runtime;
+ use cubecl_runtime::server::{CopyDescriptor, MemoryLayout};
+ use cubecl_zspace::shape;
+ 
++/// `Client::read_lazy` is not there on wasm, but the asynchronous read is, which copies at once.
++#[cfg(target_family = "wasm")]
++trait ReadLazy {
++    fn read_lazy(&self, source: CopyDescriptor<cubecl_runtime::server::Handle>) -> Bytes;
++}
++
++#[cfg(target_family = "wasm")]
++impl ReadLazy for Client {
++    fn read_lazy(&self, source: CopyDescriptor<cubecl_runtime::server::Handle>) -> Bytes {
++        let read = cubecl_common::future::block_on(self.read_lazy_async(source));
++        read.expect("the read should succeed")
++    }
++}
++
+ /// A device resource read lazily must defer the device-to-host copy until first access, then
+ /// return the same data as an eager read.
+ pub fn test_read_lazy<R: Runtime>(client: Client) {

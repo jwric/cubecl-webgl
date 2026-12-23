@@ -1,0 +1,85 @@
+[package]
+categories = ["graphics", "hardware-support", "wasm"]
+description = "WebGL2 and OpenGL ES 3.0 runtime for CubeCL, with no compute shaders"
+edition.workspace = true
+keywords = ["cubecl", "gpgpu", "gpu", "opengl", "webgl"]
+license.workspace = true
+name = "cubecl-webgl"
+publish.workspace = true
+readme = "README.md"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = [
+    "std",
+    "cubecl-common/default",
+    "cubecl-core/default",
+    "cubecl-server/default",
+]
+# Everything in `default` except CubeCL's on-disk stores, whose database doubles the size of a page's module.
+std = [
+    "cubecl-common/std",
+    "cubecl-core/std",
+    "cubecl-opt/std",
+    "cubecl-server/std",
+    "cubecl-wgpu?/std",
+    "pliron/std",
+]
+# Lets `ChosenClient` open CubeCL's WebGPU runtime as well.
+webgpu = ["dep:cubecl-wgpu"]
+
+[dependencies]
+bytemuck = { workspace = true }
+cubecl-common = { workspace = true }
+cubecl-core = { workspace = true }
+cubecl-environment = { workspace = true, features = ["default", "std-time"] }
+cubecl-ir = { workspace = true, features = ["default"] }
+cubecl-opt = { workspace = true, features = ["default"] }
+cubecl-server = { workspace = true }
+cubecl-wgpu = { workspace = true, optional = true }
+derive-new = { workspace = true }
+glow = { workspace = true }
+hashbrown = { workspace = true }
+itertools = { workspace = true }
+log = { workspace = true }
+pliron = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+khronos-egl = { workspace = true }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+# Not used here: it tells the `getrandom` CubeCL depends on that it runs in a browser.
+getrandom = { workspace = true }
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = [
+    "AddEventListenerOptions",
+    "EventTarget",
+    "HtmlCanvasElement",
+    "MessageChannel",
+    "MessagePort",
+    "OffscreenCanvas",
+    "WebGl2RenderingContext",
+    "WebGlContextAttributes",
+    "WebGlPowerPreference",
+    "WebglLoseContext",
+] }
+
+[dev-dependencies]
+cubecl-core = { workspace = true, features = ["default", "export_tests"] }
+cubecl-std = { workspace = true, features = ["default", "export_tests"] }
+half = { workspace = true }
+paste = { workspace = true }
+test-log = { workspace = true }
+tracking = { workspace = true }
+tracking-jsonl = { workspace = true }
+
+[target.'cfg(target_family = "wasm")'.dev-dependencies]
+tracing = { workspace = true }

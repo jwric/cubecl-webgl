@@ -1,0 +1,19 @@
+[package]
+description = "A web page that computes the Mandelbrot set on WebGPU or WebGL2"
+edition.workspace = true
+license.workspace = true
+name = "mandelbrot"
+publish.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cubecl-core = { workspace = true, features = ["std"] }
+cubecl-webgl = { workspace = true, features = ["std", "webgpu"] }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
